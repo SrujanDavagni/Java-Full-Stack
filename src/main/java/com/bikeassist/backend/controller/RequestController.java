@@ -1,0 +1,37 @@
+package com.bikeassist.backend.controller;
+
+import com.bikeassist.backend.model.*;
+import com.bikeassist.backend.service.*;
+import org.springframework.web.bind.annotation.*;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api/requests")
+public class RequestController {
+    private final AssistanceService assistanceService;
+
+    public RequestController(AssistanceService assistanceService){
+        this.assistanceService = assistanceService;
+    }
+    
+    @PostMapping
+    public List<Mechanic> requestHelp(@RequestBody ServiceRequest request){
+        assistanceService.createRequest(request);
+        return assistanceService.findNearByMechanics(request.getLatitude(), request.getLongitude(), request.getIssueCategory());
+    }
+
+    @PutMapping("/{requestId}/accept")
+    public ServiceRequest acceptRequest(@PathVariable Long requestId, @RequestParam Long mechanicId){
+        return assistanceService.acceptRequest(requestId, mechanicId);
+    }
+
+    @PutMapping("/{requestId}/complete")
+    public ServiceRequest completeRequest(@PathVariable Long requestId){
+        return assistanceService.completeRequest(requestId);
+    }
+
+    @GetMapping
+    public List<ServiceRequest> getAllRequests(){
+        return assistanceService.getAllRequests();
+    }
+}

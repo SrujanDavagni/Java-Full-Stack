@@ -1,22 +1,21 @@
 package com.bikeassist.backend.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
 public class Mechanic {
+
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
-    private String email;
     private String phoneNumber;
     private double latitude;
     private double longitude;
-    private String specialization;
+    
+    @Enumerated(EnumType.STRING)
+    private IssueCategory speciality;
     private boolean available = true;
 
     public Mechanic() {
@@ -34,13 +33,6 @@ public class Mechanic {
     }
     public void setName(String name) {
         this.name = name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-    public void setEmail(String email) {
-        this.email = email;
     }
 
     public String getPhoneNumber() {
@@ -64,11 +56,11 @@ public class Mechanic {
         this.longitude = longitude;
     }
 
-    public String getSpecialization() {
-        return specialization;
+    public IssueCategory getSpeciality() {
+        return speciality;
     }
-    public void setSpecialization(String specialization) {
-        this.specialization = specialization;
+    public void setSpeciality(IssueCategory speciality) {
+        this.speciality = speciality;
     }
 
     public boolean isAvailable() {
