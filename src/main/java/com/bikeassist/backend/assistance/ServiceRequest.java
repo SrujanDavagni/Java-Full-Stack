@@ -1,13 +1,18 @@
-package com.bikeassist.backend.model;
+package com.bikeassist.backend.assistance;
 
+import com.bikeassist.backend.common.IssueCategory;
 import jakarta.persistence.*;
-
+import java.util.ArrayList;
+import java.util.List;
 @Entity
 public class ServiceRequest {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
+    
+    @ElementCollection
+    private List<Long> rejectedMechanicIds = new ArrayList<>();
     
     private String riderName;
     private String riderPhone;
@@ -78,5 +83,12 @@ public class ServiceRequest {
     }
     public void setAssignedMechanicId(Long assignedMechanicId) {
         this.assignedMechanicId = assignedMechanicId;
+    }
+    
+    public List<Long> getRejectedMechanicIds() {
+        return rejectedMechanicIds;
+    }
+    public void setRejectedMechanicIds(List<Long> rejectedMechanicIds) {
+        this.rejectedMechanicIds = rejectedMechanicIds;
     }
 }

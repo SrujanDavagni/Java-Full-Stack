@@ -1,14 +1,18 @@
-package com.bikeassist.backend.model;
+package com.bikeassist.backend.mechanic;
 
+import com.bikeassist.backend.common.IssueCategory;
 import jakarta.persistence.*;
 
 @Entity
 public class Mechanic {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
+    
+    @Version
+    private Long version;
+    
     private String name;
     private String phoneNumber;
     private double latitude;
@@ -68,5 +72,12 @@ public class Mechanic {
     }
     public void setAvailable(boolean available) {
         this.available = available;
+    }
+    
+    public Long getVersion() {
+        return version;
+    }
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

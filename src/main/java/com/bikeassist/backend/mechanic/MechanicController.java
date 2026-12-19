@@ -1,7 +1,5 @@
-package com.bikeassist.backend.controller;
+package com.bikeassist.backend.mechanic;
 
-import com.bikeassist.backend.model.Mechanic;
-import com.bikeassist.backend.repository.MechanicRepository;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import org.springframework.web.bind.annotation.PostMapping;

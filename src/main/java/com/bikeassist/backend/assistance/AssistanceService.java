@@ -1,8 +1,11 @@
-package com.bikeassist.backend.service;
+package com.bikeassist.backend.assistance;
 
-import com.bikeassist.backend.model.*;
-import com.bikeassist.backend.repository.*;
+import com.bikeassist.backend.common.IssueCategory;
+import com.bikeassist.backend.mechanic.Mechanic;
+import com.bikeassist.backend.mechanic.MechanicRepository;
+
 import java.util.*;
+
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,19 +24,19 @@ public class AssistanceService {
         return serviceRequestRepository.save(request);
     }
 
-    public List<Mechanic> findNearByMechanics(double riderLat, double riderLong, IssueCategory issueCategory){
+    public List<Mechanic> findNearByMechanics(double riderLat, double riderLong, IssueCategory issueCategory, List<Long> rejectedMechanicIds){
         double[] radiusTiers = {5.0, 15.0, 30.0};
 
         for(double radius : radiusTiers){
-            List<Mechanic> matches = searchWithinRadius(riderLat, riderLong, issueCategory, radius);
+            List<Mechanic> matches = searchWithinRadius(riderLat, riderLong, issueCategory, radius, rejectedMechanicIds);
             if(!matches.isEmpty()){
                 return matches;
             }
         }
-        return List.of();
+        return new ArrayList<>();
     }
 
-    public List<Mechanic> searchWithinRadius(double riderLat, double riderLong, IssueCategory issueCategory, double radius){
+    public List<Mechanic> searchWithinRadius(double riderLat, double riderLong, IssueCategory issueCategory, double radius, List<Long> rejectedMechanicIds){
         List<Mechanic> allMechanics = mechanicRepository.findAll();
         List<Mechanic> nearByMatches = new ArrayList<>();
 
@@ -41,10 +44,11 @@ public class AssistanceService {
             if(!m.isAvailable()){
                 continue;
             }
-            
+            if(rejectedMechanicIds != null && rejectedMechanicIds.contains(m.getId())){
+                continue;
+            }
             if(m.getSpeciality() != issueCategory && m.getSpeciality() != IssueCategory.ALL){
                 continue;
-
             }
             double distance = calculateDistance(riderLat, riderLong, m.getLatitude(), m.getLongitude());
             if(distance <= radius){
@@ -64,27 +68,56 @@ public class AssistanceService {
         double dLat = Math.toRadians(userLat - riderLat);
         double dLong = Math.toRadians(userLong - riderLong);
 
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(Math.toRadians(riderLat)) * Math.cos(Math.toRadians(riderLong)) * Math.sin(dLong / 2) * Math.sin(dLong / 2);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(Math.toRadians(riderLat)) * Math.cos(Math.toRadians(userLat)) * Math.sin(dLong / 2) * Math.sin(dLong / 2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return EARTH_RADIUS_KM * c;
     }
 
     public ServiceRequest acceptRequest(Long requestId, Long mechanicId){
-        ServiceRequest request = serviceRequestRepository.findById(requestId).orElseThrow(() -> new RuntimeException("Request not found"));
-        Mechanic mechanic = mechanicRepository.findById(mechanicId).orElseThrow(() -> new RuntimeException("Mechanic not found"));
-
-        if(!mechanic.isAvailable()){
-            throw new RuntimeException("Mechanics are busy");
+        Optional<ServiceRequest> optReq = serviceRequestRepository.findById(requestId);
+        if(optReq.isEmpty()){
+            throw new RuntimeException("Request not found");
+        }
+        ServiceRequest request = optReq.get();
+        if(request.getRejectedMechanicIds().contains(mechanicId)){
+            throw new RuntimeException("Mechanic has already rejected this request");
         }
         
+        Optional<Mechanic> optMech = mechanicRepository.findById(mechanicId);
+        if(optMech.isEmpty()){
+            throw new RuntimeException("Mechanic not found");
+        }
+        Mechanic mechanic = optMech.get();
+        if(!mechanic.isAvailable()){
+            throw new RuntimeException("Mechanic is not available");
+        }
         mechanic.setAvailable(false);
         mechanicRepository.save(mechanic);
-
+        
         request.setStatus("ACCEPTED");
         request.setAssignedMechanicId(mechanicId);
         return serviceRequestRepository.save(request);
     }
 
+    public List<Mechanic> rejectRequest(Long requestId, Long mechanicId){
+        Optional<ServiceRequest> optReq = serviceRequestRepository.findById(requestId);
+        if(optReq.isEmpty()){
+            throw new RuntimeException("Request not found");
+        }
+        
+        ServiceRequest request = optReq.get();
+        if(!request.getRejectedMechanicIds().contains(mechanicId)){
+            request.getRejectedMechanicIds().add(mechanicId);
+        }
+        List<Mechanic> nextMatches = findNearByMechanics(request.getLatitude(), request.getLongitude(), request.getIssueCategory(), request.getRejectedMechanicIds());
+        if(nextMatches.isEmpty()){
+            request.setStatus("NO_MECHANICS_AVAILABLE");
+        }
+        
+        serviceRequestRepository.save(request);
+        return nextMatches;
+    }
+    
     public ServiceRequest completeRequest(Long requestId){
         Optional<ServiceRequest> optReq = serviceRequestRepository.findById(requestId);
         if(optReq.isEmpty()){
