@@ -1,5 +1,6 @@
 package com.bikeassist.backend.assistance;
 
+import com.bikeassist.backend.common.IssueCategory;
 import com.bikeassist.backend.mechanic.Mechanic;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
@@ -16,7 +17,7 @@ public class RequestController {
     @PostMapping
     public List<Mechanic> requestHelp(@RequestBody ServiceRequest request){
         assistanceService.createRequest(request);
-        return assistanceService.findNearByMechanics(request.getLatitude(), request.getLongitude(), request.getIssueCategory(), request.getRejectedMechanicIds());
+        return assistanceService.findNearByMechanics(request.getLatitude(), request.getLongitude(), IssueCategory.ALL, request.getRejectedMechanicIds());
     }
     
     @PutMapping("/{requestId}/reject")

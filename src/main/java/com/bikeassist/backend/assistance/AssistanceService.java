@@ -1,9 +1,8 @@
 package com.bikeassist.backend.assistance;
 
-import com.bikeassist.backend.common.IssueCategory;
+import com.bikeassist.backend.common.*;
 import com.bikeassist.backend.mechanic.Mechanic;
 import com.bikeassist.backend.mechanic.MechanicRepository;
-
 import java.util.*;
 
 import org.springframework.stereotype.Service;
@@ -13,17 +12,30 @@ public class AssistanceService {
     
     private final MechanicRepository mechanicRepository;
     private final ServiceRequestRepository serviceRequestRepository;
-
-    public AssistanceService(MechanicRepository mechanicRepository, ServiceRequestRepository serviceRequestRepository){
+    private final SymptomAnalyzer symptomAnalyzer;
+    
+    public AssistanceService(MechanicRepository mechanicRepository, ServiceRequestRepository serviceRequestRepository, SymptomAnalyzer symptomAnalyzer){
         this.mechanicRepository = mechanicRepository;
         this.serviceRequestRepository = serviceRequestRepository;
+        this.symptomAnalyzer = symptomAnalyzer;
     }
 
     public ServiceRequest createRequest(ServiceRequest request){
-        request.setStatus("PENDING");
+        IssueSeverity severity = symptomAnalyzer.analyzeSeverity(request.getIssueDescription());
+        request.setIssueSeverity(severity);
+        
+        if(severity == IssueSeverity.MAJOR){
+            request.setServiceMode(ServiceMode.TOWING);
+            request.setStatus("TOWING_REQUIRED");
+            request.setExtraCharge(500.0);
+        } else {
+            request.setServiceMode(ServiceMode.ON_SITE);
+            request.setStatus("PENDING");
+            request.setExtraCharge(0.0);
+        }
         return serviceRequestRepository.save(request);
     }
-
+    
     public List<Mechanic> findNearByMechanics(double riderLat, double riderLong, IssueCategory issueCategory, List<Long> rejectedMechanicIds){
         double[] radiusTiers = {5.0, 15.0, 30.0};
 
@@ -64,7 +76,7 @@ public class AssistanceService {
     }
 
     private double calculateDistance(double riderLat, double riderLong, double userLat, double userLong){
-        final double EARTH_RADIUS_KM = 6731.0;
+        final double EARTH_RADIUS_KM = 6371.0;
         double dLat = Math.toRadians(userLat - riderLat);
         double dLong = Math.toRadians(userLong - riderLong);
 
@@ -109,7 +121,7 @@ public class AssistanceService {
         if(!request.getRejectedMechanicIds().contains(mechanicId)){
             request.getRejectedMechanicIds().add(mechanicId);
         }
-        List<Mechanic> nextMatches = findNearByMechanics(request.getLatitude(), request.getLongitude(), request.getIssueCategory(), request.getRejectedMechanicIds());
+        List<Mechanic> nextMatches = findNearByMechanics(request.getLatitude(), request.getLongitude(), IssueCategory.ALL, request.getRejectedMechanicIds());
         if(nextMatches.isEmpty()){
             request.setStatus("NO_MECHANICS_AVAILABLE");
         }

@@ -1,6 +1,7 @@
 package com.bikeassist.backend.assistance;
 
-import com.bikeassist.backend.common.IssueCategory;
+import com.bikeassist.backend.common.IssueSeverity;
+import com.bikeassist.backend.common.ServiceMode;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,9 +20,15 @@ public class ServiceRequest {
     private double latitude;
     private double longitude;
 
+    private String issueDescription;
     @Enumerated(EnumType.STRING)
-    private IssueCategory issueCategory;
+    private IssueSeverity issueSeverity;
 
+    @Enumerated(EnumType.STRING)
+    private ServiceMode serviceMode;
+    private double extraCharge;
+    
+    
     private String status = "PENDING";
     private Long assignedMechanicId;
 
@@ -64,11 +71,11 @@ public class ServiceRequest {
         this.longitude = longitude;
     }
 
-    public IssueCategory getIssueCategory() {
-        return issueCategory;
+    public IssueSeverity getIssueSeverity() {
+        return issueSeverity;
     }
-    public void setIssueCategory(IssueCategory issueCategory) {
-        this.issueCategory = issueCategory;
+    public void setIssueSeverity(IssueSeverity issueSeverity) {
+        this.issueSeverity = issueSeverity;
     }
 
     public String getStatus() {
@@ -90,5 +97,26 @@ public class ServiceRequest {
     }
     public void setRejectedMechanicIds(List<Long> rejectedMechanicIds) {
         this.rejectedMechanicIds = rejectedMechanicIds;
+    }
+    
+    public String getIssueDescription() {
+        return issueDescription;
+    }
+    public void setIssueDescription(String issueDescription) {
+        this.issueDescription = issueDescription;
+    }
+    
+    public ServiceMode getServiceMode() {
+        return serviceMode;
+    }
+    public void setServiceMode(ServiceMode serviceMode) {
+        this.serviceMode = serviceMode;
+    }
+    
+    public double getExtraCharge() {
+        return extraCharge;
+    }
+    public void setExtraCharge(double extraCharge) {
+        this.extraCharge = extraCharge;
     }
 }
