@@ -3,6 +3,9 @@ package com.bikeassist.backend.assistance;
 import com.bikeassist.backend.common.*;
 import com.bikeassist.backend.mechanic.Mechanic;
 import com.bikeassist.backend.mechanic.MechanicRepository;
+import com.bikeassist.backend.user.User;
+import com.bikeassist.backend.user.UserRepository;
+import com.bikeassist.backend.user.UnauthorizedException;
 import java.util.*;
 
 import org.springframework.stereotype.Service;
@@ -13,17 +16,21 @@ public class AssistanceService {
     private final MechanicRepository mechanicRepository;
     private final ServiceRequestRepository serviceRequestRepository;
     private final SymptomAnalyzer symptomAnalyzer;
+    private final UserRepository userRepository;
     
-    public AssistanceService(MechanicRepository mechanicRepository, ServiceRequestRepository serviceRequestRepository, SymptomAnalyzer symptomAnalyzer){
+    public AssistanceService(MechanicRepository mechanicRepository, ServiceRequestRepository serviceRequestRepository, SymptomAnalyzer symptomAnalyzer, UserRepository userRepository){
         this.mechanicRepository = mechanicRepository;
         this.serviceRequestRepository = serviceRequestRepository;
         this.symptomAnalyzer = symptomAnalyzer;
+        this.userRepository = userRepository;
     }
 
     public ServiceRequest createRequest(ServiceRequest request){
+        User user = userRepository.findByPhoneNumber(request.getRiderPhone())
+                .orElseThrow(() -> new UnauthorizedException("User not found"));
         IssueSeverity severity = symptomAnalyzer.analyzeSeverity(request.getIssueDescription());
         request.setIssueSeverity(severity);
-        
+        request.setRiderName(user.getName());
         if(severity == IssueSeverity.MAJOR){
             request.setServiceMode(ServiceMode.TOWING);
             request.setStatus("TOWING_REQUIRED");
@@ -151,6 +158,25 @@ public class AssistanceService {
         return serviceRequestRepository.save(request);
     }
 
+    public List<ServiceRequest> getRequestsByRiderPhone(String riderPhone){
+        return serviceRequestRepository.findByRiderPhoneOrderByIdDesc(riderPhone);
+    }
+    
+    public ServiceRequest cancelRequest(Long requestId){
+        ServiceRequest request = serviceRequestRepository.findById(requestId)
+                .orElseThrow(() -> new RuntimeException("Request not found"));
+        if("COMPLETED".equals(request.getStatus()) || "CANCELLED".equals(request.getStatus())){
+            throw new RuntimeException("Request cannot be cancelled");
+        }
+        if(request.getAssignedMechanicId() != null){
+            mechanicRepository.findById(request.getAssignedMechanicId()).ifPresent(mechanic -> {
+                mechanic.setAvailable(true);
+                mechanicRepository.save(mechanic);
+            });
+        }
+        request.setStatus("CANCELLED");
+        return serviceRequestRepository.save(request);
+    }
     public List<ServiceRequest> getAllRequests(){
         return serviceRequestRepository.findAll();
     }

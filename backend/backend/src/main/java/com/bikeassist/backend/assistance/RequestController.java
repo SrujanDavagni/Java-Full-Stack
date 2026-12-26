@@ -35,6 +35,16 @@ public class RequestController {
         return assistanceService.completeRequest(requestId);
     }
 
+    @GetMapping("/rider/{riderPhone}")
+    public List<ServiceRequest> getRequestsByRider(@PathVariable String riderPhone){
+        return assistanceService.getRequestsByRiderPhone(riderPhone);
+    }
+    
+    @PostMapping("/{id}/cancel")
+    public ServiceRequest cancelRequest(@PathVariable Long id){
+        return assistanceService.cancelRequest(id);
+    }
+    
     @GetMapping
     public List<ServiceRequest> getAllRequests(){
         return assistanceService.getAllRequests();
